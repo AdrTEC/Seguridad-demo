@@ -1,24 +1,31 @@
-# Seguridad-demo — Secretos en repos y pipelines CI/CD
+# Rama `segura` — la respuesta (rotación con vault)
 
-Material de demostración para **CE-1115 · Seguridad de la Información**. Acompaña al
-informe sobre **fuga de secretos** y su **respuesta: rotación de credenciales**.
+El mismo secreto que en la rama `insegura` se filtraba, aquí **ya no vive en el
+código**: lo entrega un **vault** que emite credenciales **efímeras (TTL)**, permite
+**revocarlas** al instante y aplica **mínimo privilegio**. Es la slide 10 del deck.
 
-> ⚠️ Todo usa **secretos FICTICIOS**. No hay credenciales reales en este repo.
+## Dos formas de verlo
 
-## Ramas
-
-- **`insegura`** — *el problema*. Una web app con un secreto **hardcodeado y
-  commiteado** al repo público (la fuga). Se despliega en **Firebase Hosting**.
-- **`segura`** — *la respuesta*. El secreto ya no vive en el código: se sirve desde
-  un **vault** con credenciales **efímeras (TTL) + revocación + mínimo privilegio**.
-
+**1) En la terminal (el motor real, en Python):**
 ```bash
-git checkout insegura   # la fuga  (deploy a Firebase Hosting)
-git checkout segura     # la rotación (vault en Python)
+python vault/run_demo.py      #  o:  .\run.ps1
 ```
+Pone a correr, sobre la misma línea de tiempo, a un atacante con una copia robada y a
+la app legítima. Robo → CONCEDIDO; al revocar → DENEGADO; ventana de daño ≈ 4 s; la
+app legítima nunca se cae. También muestra la caducidad automática por TTL.
 
-## La idea de fondo
+**2) En el navegador (visualización interactiva):**
+Abre `public/index.html`, o despliégalo en Firebase Hosting igual que la insegura
+(`firebase deploy`).
 
-Un secreto filtrado **ya es una llave válida**: quien la encuentra no rompe nada,
-solo la usa. Por eso detectar no basta; hay que **responder**: rotar más rápido que
-el atacante. Las dos ramas muestran ese contraste, de punta a punta.
+## Qué hay en `vault/`
+- `rotation_engine.py` — emite / valida / revoca; aplica TTL, mínimo privilegio y auditoría.
+- `secret_store.py` — almacén de secretos (FICTICIOS).
+- `legit_app.py` — pide un token fresco en cada ciclo.
+- `attacker.py` — reusa una copia robada.
+- `run_demo.py` — orquesta la línea de tiempo y mide la ventana de daño.
+
+## Alcance
+Simulación didáctica de un vault tipo HashiCorp (TTL + revoke + mínimo privilegio +
+auditoría). En producción se usarían motores de secretos dinámicos u OIDC. Secretos
+**FICTICIOS**.

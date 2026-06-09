@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demo SEGURA · Rotación de credenciales</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="card">
+    <span class="tag">DEMO SEGURA</span>
+    <h1>Rotación: el secreto robado <span style="color:var(--ok)">caduca</span></h1>
+    <p class="lead">El secreto <code>admin-service-key</code> ya no está en el código: lo
+      entrega un <b>vault</b> con tokens efímeros (TTL) y revocación. Roba la credencial y
+      mira qué pasa.</p>
+
+    <div class="grid">
+      <div class="panel">
+        <h3>VAULT</h3>
+        <div class="big">token actual: <span id="vTok">—</span></div>
+        <div class="muted">emite efímeros · mínimo privilegio</div>
+        <div class="bar"><i id="vBar"></i></div>
+      </div>
+      <div class="panel">
+        <h3>APP LEGÍTIMA</h3>
+        <div class="big">estado: <span class="state ok" id="appState">ACCESO CONTINUO</span></div>
+        <div class="muted">renueva su token cada ciclo (renovaciones: <span id="renews">0</span>)</div>
+      </div>
+      <div class="panel">
+        <h3>ATACANTE</h3>
+        <div class="big">copia robada: <span id="aTok">— ninguna —</span></div>
+        <div class="big">último intento: <span class="state" id="aState">—</span></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="warn" id="bSteal">Robar token actual</button>
+      <button class="bad" id="bUse">Atacante: usar copia robada</button>
+      <button class="ghost" id="bOther">Atacante: leer otro secreto</button>
+      <button class="ok" id="bRevoke">Responder: revocar</button>
+    </div>
+
+    <div class="window">Ventana de daño: <b id="win">—</b>
+      <span class="muted" id="winNote"></span></div>
+
+    <div class="log" id="log"></div>
+
+    <footer>CE-1115 · Seguridad de la Información — secretos <b>FICTICIOS</b>. El token robado
+      muere por revocación o por TTL; la app legítima nunca se entera.</footer>
+  </main>
+
+  <script>
+    const TTL = 6000;                  // vida del token (ms)
+    const SCOPE = "admin-service-key"; // mínimo privilegio: solo este secreto
+    let seq = 0, legit = null, stolen = null, renews = 0;
+    let dmgStart = null, dmgEnd = null;
+
+    const $ = id => document.getElementById(id);
+    const now = () => Date.now();
+    const issue = () => ({ id: "tok_" + (++seq).toString(16).padStart(3,"0"), exp: now()+TTL, revoked:false });
+    const valid = t => t && !t.revoked && now() < t.exp;
+    function log(m){ const l=$("log"); l.textContent += m+"\n"; l.scrollTop=l.scrollHeight; }
+
+    function renewLegit(){ legit = issue(); renews++; log("APP legítima → token fresco "+legit.id); }
+    renewLegit(); setInterval(renewLegit, 2200);
+
+    $("bSteal").onclick = () => {
+      stolen = { ...legit, stolenAt: now() };
+      dmgStart = now(); dmgEnd = null;
+      log("ATACANTE robó una copia de " + stolen.id);
+    };
+    function setAttempt(ok, reason){
+      const s=$("aState"); s.textContent = ok ? "ACCESO CONCEDIDO" : "ACCESO DENEGADO ("+reason+")";
+      s.className = "state " + (ok ? "bad" : "ok");
+      log("ATACANTE usa la copia → " + (ok ? "CONCEDIDO" : "DENEGADO ("+reason+")"));
+    }
+    $("bUse").onclick = () => {
+      if(!stolen){ log("(no hay token robado todavía)"); return; }
+      if(valid(stolen)) setAttempt(true,"");
+      else { const r = stolen.revoked ? "revocado" : "expirado por TTL";
+             if(!dmgEnd) dmgEnd = now(); setAttempt(false, r); }
+    };
+    $("bOther").onclick = () => {
+      if(!stolen){ log("(no hay token robado todavía)"); return; }
+      setAttempt(false, "fuera de alcance · mínimo privilegio");  // nunca puede leer otro secreto
+    };
+    $("bRevoke").onclick = () => {
+      if(!stolen || stolen.revoked){ log("(nada que revocar)"); return; }
+      stolen.revoked = true; if(!dmgEnd) dmgEnd = now();
+      log("RESPUESTA → revoke(" + stolen.id + ") [rotación reactiva]");
+    };
+
+    function render(){
+      $("vTok").textContent = legit ? legit.id : "—";
+      const pct = legit ? Math.max(0, Math.min(100, (legit.exp-now())/TTL*100)) : 0;
+      $("vBar").style.width = pct + "%";
+      $("renews").textContent = renews;
+      $("aTok").textContent = stolen ? stolen.id : "— ninguna —";
+      // ventana de daño (de robo hasta revoke/expiración)
+      if(stolen){
+        const end = dmgEnd || (valid(stolen) ? now() : (dmgEnd = now()));
+        const secs = ((end - stolen.stolenAt)/1000).toFixed(1);
+        $("win").textContent = secs + " s";
+        $("winNote").textContent = dmgEnd ? " — cerrada (la copia ya no sirve)" : " — abierta…";
+      }
+    }
+    setInterval(render, 100); render();
+  </script>
+</body>
+</html>

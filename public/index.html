@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demo INSEGURA · Secreto filtrado</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="config.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <span class="tag danger">DEMO INSEGURA</span>
+    <h1>Un secreto <span class="hl">filtrado</span> en un repo público</h1>
+    <p class="lead">Esta página vive en Firebase Hosting y su código fuente es público.
+      ¿El problema? Trae una credencial <b>hardcodeada</b>. Aquí está, a la vista:</p>
+
+    <section class="leak">
+      <div class="row"><span class="k">ADMIN_API_KEY</span><code id="key">········ (clic en escanear) ········</code></div>
+      <div class="row"><span class="k">serviceAccountKey.json</span><code>commiteado en la raíz del repo</code></div>
+      <button id="scan">▶ Escanear el código (como un bot)</button>
+      <pre id="out" class="out" hidden></pre>
+    </section>
+
+    <section class="explain">
+      <h2>¿Por qué es tan grave?</h2>
+      <ul>
+        <li>Una llave filtrada <b>ya es válida</b>: el atacante no rompe nada, solo la usa.</li>
+        <li>Borrarla del último commit <b>no basta</b>: queda viva en el historial.</li>
+        <li>Los bots escanean repos en vivo; los patrones son fijos y triviales de detectar.</li>
+      </ul>
+      <p class="fix">La respuesta no es solo detectar, sino <b>responder</b>: rotar la
+        credencial más rápido que el atacante. → mira la rama <code>segura</code>.</p>
+    </section>
+
+    <footer>CE-1115 · Seguridad de la Información — secretos <b>FICTICIOS</b>, fin educativo.</footer>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const key = (window.LEAKED && window.LEAKED.ADMIN_API_KEY) || "(no encontrada)";
+      const out = document.getElementById("out");
+      document.getElementById("scan").addEventListener("click", () => {
+        document.getElementById("key").textContent = key;
+        out.hidden = false;
+        out.textContent =
+          "escaneando public/config.js ...\n" +
+          "  [HALLAZGO] Admin/Service key  -> " + key + "\n" +
+          "escaneando serviceAccountKey.json ...\n" +
+          "  [HALLAZGO] BEGIN PRIVATE KEY  -> service account commiteado\n" +
+          "  [HALLAZGO] client_email       -> demo-leak@...iam.gserviceaccount.com\n" +
+          "\n3 secretos expuestos en 2 archivos. Tiempo: < 1 s.";
+      });
+    });
+  </script>
+</body>
+</html>

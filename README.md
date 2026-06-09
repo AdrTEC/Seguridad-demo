@@ -1,24 +1,29 @@
-# Seguridad-demo — Secretos en repos y pipelines CI/CD
+# Rama `insegura` — la fuga
 
-Material de demostración para **CE-1115 · Seguridad de la Información**. Acompaña al
-informe sobre **fuga de secretos** y su **respuesta: rotación de credenciales**.
+Web app de demostración **desplegada en Firebase Hosting** cuyo repositorio público
+contiene un secreto **hardcodeado** (ficticio). Es el "antes": el problema.
 
-> ⚠️ Todo usa **secretos FICTICIOS**. No hay credenciales reales en este repo.
+## Qué hay
+- `public/` — la web app (HTML/CSS/JS estático).
+- `public/config.js` — ⚠ el secreto **hardcodeado** (FICTICIO) que viaja al repo.
+- `serviceAccountKey.json` — ⚠ un *service account* **FICTICIO** commiteado en la raíz.
+- `scan.mjs` — un "escáner" mínimo que encuentra los secretos con un regex.
+- `firebase.json` / `.firebaserc` — configuración de Firebase Hosting.
 
-## Ramas
-
-- **`insegura`** — *el problema*. Una web app con un secreto **hardcodeado y
-  commiteado** al repo público (la fuga). Se despliega en **Firebase Hosting**.
-- **`segura`** — *la respuesta*. El secreto ya no vive en el código: se sirve desde
-  un **vault** con credenciales **efímeras (TTL) + revocación + mínimo privilegio**.
-
+## Verlo localmente
 ```bash
-git checkout insegura   # la fuga  (deploy a Firebase Hosting)
-git checkout segura     # la rotación (vault en Python)
+node scan.mjs          # como un bot: encuentra los secretos en segundos
+```
+Abre `public/index.html` en el navegador para ver la página.
+
+## Desplegar (requiere tu cuenta)
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy        # publica public/ en Firebase Hosting
 ```
 
-## La idea de fondo
-
-Un secreto filtrado **ya es una llave válida**: quien la encuentra no rompe nada,
-solo la usa. Por eso detectar no basta; hay que **responder**: rotar más rápido que
-el atacante. Las dos ramas muestran ese contraste, de punta a punta.
+## Ética / alcance
+Todos los secretos son **FICTICIOS**. La `apiKey` web de Firebase **no** se usa aquí
+(es pública por diseño y no concede acceso); el proyecto solo se referencia para
+*hosting*. La respuesta a esta fuga está en la rama **`segura`** (rotación con vault).

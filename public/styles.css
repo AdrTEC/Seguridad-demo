@@ -1,0 +1,35 @@
+:root{
+  --bg:#0f172a; --card:#111c34; --ink:#e6edf7; --muted:#93a4c0;
+  --danger:#ef4444; --ok:#22c55e; --line:#22304d; --accent:#38bdf8;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; background:radial-gradient(1200px 600px at 70% -10%,#1e293b,var(--bg));
+  color:var(--ink); font:16px/1.6 "Segoe UI",system-ui,Arial,sans-serif;
+  display:flex; align-items:center; justify-content:center; padding:32px;
+}
+.card{max-width:760px; width:100%; background:var(--card); border:1px solid var(--line);
+  border-radius:18px; padding:36px 40px; box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.tag{display:inline-block; font-size:12px; font-weight:700; letter-spacing:.12em;
+  padding:6px 12px; border-radius:999px}
+.tag.danger{background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.4)}
+h1{font-size:30px; margin:18px 0 6px; line-height:1.2}
+.hl{color:var(--danger)}
+.lead{color:var(--muted); margin:0 0 22px}
+.leak{background:#0b1326; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:22px}
+.row{display:flex; gap:14px; align-items:center; padding:8px 0; border-bottom:1px dashed var(--line); flex-wrap:wrap}
+.row:last-of-type{border-bottom:0}
+.k{min-width:190px; color:var(--accent); font-weight:600}
+code{background:#0a1020; border:1px solid var(--line); padding:3px 8px; border-radius:7px;
+  color:#fca5a5; font-family:"Cascadia Code",Consolas,monospace; font-size:13px; word-break:break-all}
+button{margin-top:14px; background:var(--danger); color:#fff; border:0; border-radius:10px;
+  padding:11px 16px; font-weight:600; cursor:pointer; font-size:14px}
+button:hover{filter:brightness(1.08)}
+.out{margin-top:14px; background:#05080f; border:1px solid var(--line); border-radius:10px;
+  padding:14px; color:#9be7b4; font-family:Consolas,monospace; font-size:13px; white-space:pre-wrap}
+.explain h2{font-size:18px; margin:6px 0 10px}
+.explain ul{margin:0 0 14px; padding-left:20px; color:var(--muted)}
+.explain li{margin:6px 0}
+.fix{background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.3); border-radius:10px;
+  padding:12px 14px; color:#cbe9fb}
+footer{margin-top:24px; padding-top:16px; border-top:1px solid var(--line); color:#6f80a0; font-size:13px}

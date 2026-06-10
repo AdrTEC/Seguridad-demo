@@ -3,85 +3,641 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Demo INSEGURA · Credencial estática</title>
+  <title>Demo Fuerza Bruta · CE-1115</title>
   <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
-  <main class="card">
+
+  <!-- ── HEADER ─────────────────────────────────────────────── -->
+  <header class="page-header">
     <span class="tag danger">DEMO INSEGURA</span>
-    <h1>Credencial <span class="hl">estática</span>: sin TTL, sin revocación</h1>
-    <p class="lead">
-      La API key vive en el servicio <b>indefinidamente</b>. Si se filtra en un commit,
-      un log o un artefacto CI/CD, el atacante puede usarla para siempre.
-    </p>
+    <h1>Ataque de <span class="hl">Fuerza Bruta</span> contra Password Estático</h1>
+    <p class="sub">sin rate limiting · sin bloqueo · sin TTL — CE-1115 · Seguridad de la Información</p>
+  </header>
 
-    <div class="grid two">
-      <div class="panel">
-        <h3>SERVICIO</h3>
-        <div class="big">credencial activa: <code id="svcKey">—</code></div>
-        <div class="muted">estática · nunca expira · no se puede revocar</div>
+  <!-- ── CONTROLS ───────────────────────────────────────────── -->
+  <div class="control-bar">
+
+    <div class="slider-group">
+      <span class="lbl">Intervalo entre ataques</span>
+      <input type="range" id="sliderInterval" min="0" max="500" value="0" step="10"/>
+      <span class="val" id="lblInterval">0 ms (máx velocidad)</span>
+    </div>
+
+    <div class="slider-group">
+      <span class="lbl">Largo del password</span>
+      <input type="range" id="sliderLength" min="2" max="6" value="3" step="1"/>
+      <span class="val" id="lblLength">3 caracteres</span>
+    </div>
+
+    <div class="slider-group">
+      <span class="lbl">Rate limiting (int./s)</span>
+      <input type="range" id="sliderRate" min="0" max="5" value="5" step="1"/>
+      <span class="val" id="lblRate">10 000 int/s</span>
+    </div>
+
+    <div class="toggles-group">
+      <label class="toggle-label">
+        <input type="checkbox" id="toggleBlock"/>
+        Bloqueo cada 5 intentos (10 s)
+      </label>
+      <label class="toggle-label">
+        <input type="checkbox" id="toggleSymbols"/>
+        Usar símbolos en el charset
+      </label>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-start" id="btnStart">▶ Iniciar ataque</button>
+      <button class="btn-stop"  id="btnStop"  disabled>■ Detener</button>
+      <button class="btn-reset" id="btnReset">↺ Resetear</button>
+    </div>
+
+    <div class="estimate-box">
+      <span class="est-lbl">Tiempo estimado para crackear</span>
+      <span class="est-val" id="estVal">—</span>
+      <span class="est-note" id="estNote">Configura los controles</span>
+    </div>
+
+  </div>
+
+  <!-- ── PANELS ─────────────────────────────────────────────── -->
+  <div class="panels-grid">
+
+    <!-- ═══ SISTEMA ══════════════════════════════════════════ -->
+    <section class="panel sistema" id="panelSistema">
+
+      <div class="panel-head">
+        <h2>Vista Sistema</h2>
+        <span class="status-badge" id="statusBadge">OPERANDO NORMAL</span>
       </div>
-      <div class="panel">
-        <h3>ATACANTE</h3>
-        <div class="big">copia robada: <span id="aTok" class="dim">— ninguna —</span></div>
-        <div class="big">último intento: <span class="state" id="aState">—</span></div>
+
+      <div class="pwd-display">
+        <span class="lbl">Password activo</span>
+        <code id="sysPassword">—</code>
       </div>
-    </div>
 
-    <div class="controls">
-      <button class="warn" id="bSteal">Robar credencial</button>
-      <button class="bad"  id="bUse">Atacante: usar copia robada</button>
-    </div>
+      <h3 class="file-section-title">Archivos locales (privados)</h3>
+      <ul class="file-list">
 
-    <div class="window">
-      Ventana de daño: <b id="win">—</b>
-      <span class="muted" id="winNote"></span>
-    </div>
+        <li class="file-item" id="sys-db">
+          <div class="file-row">
+            <span class="file-icon" id="sys-icon-db">🔒</span>
+            <span class="file-name">database.env</span>
+          </div>
+          <div class="file-meta">credenciales de base de datos</div>
+          <div class="file-content hidden" id="sys-cnt-db">DB_PASS=s3cr3t_prod_2024
+DB_HOST=10.0.0.5
+DB_USER=admin_prod</div>
+        </li>
 
-    <div class="log" id="log"></div>
+        <li class="file-item" id="sys-api">
+          <div class="file-row">
+            <span class="file-icon" id="sys-icon-api">🔒</span>
+            <span class="file-name">api_keys.json</span>
+          </div>
+          <div class="file-meta">claves de servicios externos</div>
+          <div class="file-content hidden" id="sys-cnt-api">{"stripe":"sk_live_4xT9mBcQz...","twilio":"AC5f8b2...","aws_secret":"wJalrXUtn..."}</div>
+        </li>
 
-    <footer>
-      La copia robada <b>nunca caduca</b>: ventana de daño = ∞.
-      La respuesta está en la rama <code>segura</code>. — CE-1115 · Seguridad de la Información.
-    </footer>
-  </main>
+        <li class="file-item" id="sys-log">
+          <div class="file-row">
+            <span class="file-icon" id="sys-icon-log">🔒</span>
+            <span class="file-name">access.log</span>
+          </div>
+          <div class="file-meta">registro de accesos internos</div>
+          <div class="file-content hidden" id="sys-cnt-log">GET  /admin        200 — 192.168.1.44
+POST /login        200 — 203.0.113.7
+GET  /api/users    401 — 198.51.100.3
+DELETE /users/42   200 — 192.168.1.44</div>
+        </li>
+
+      </ul>
+
+      <h3 class="file-section-title">Archivos del repo (públicos)</h3>
+      <ul class="file-list">
+
+        <li class="file-item public">
+          <div class="file-row"><span>📄</span><span class="file-name">.env.example</span></div>
+          <div class="file-content">DB_PASS=change_me
+API_KEY=your_key_here</div>
+        </li>
+
+        <li class="file-item public">
+          <div class="file-row"><span>📄</span><span class="file-name">README.md</span></div>
+          <div class="file-content"># MyApp — ver docs/setup.md para configuración</div>
+        </li>
+
+        <li class="file-item public">
+          <div class="file-row"><span>📄</span><span class="file-name">src/main.js</span></div>
+          <div class="file-content">const API = process.env.API_KEY
+const DB  = process.env.DB_PASS</div>
+        </li>
+
+      </ul>
+
+      <div class="revoke-row">
+        <button class="btn-revoke" id="btnRevoke" disabled>✕ Revocar acceso</button>
+        <span class="revoke-note" id="revokeNote">El atacante no tiene acceso</span>
+      </div>
+
+    </section>
+
+    <!-- ═══ ATACANTE ══════════════════════════════════════════ -->
+    <section class="panel atacante" id="panelAtacante">
+
+      <div class="panel-head">
+        <h2>Vista Atacante</h2>
+        <span class="access-badge hidden" id="accessBadge">✓ ACCESO ACTIVO</span>
+      </div>
+
+      <div class="attempt-box">
+        <span class="attempt-lbl">Intento actual</span>
+        <span class="attempt-val" id="currentAttempt">—</span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="stat-val" id="statAttempts">0</span>
+          <span class="stat-lbl">intentos</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val" id="statTime">0.0s</span>
+          <span class="stat-lbl">tiempo</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val" id="statRate">0</span>
+          <span class="stat-lbl">int/s real</span>
+        </div>
+      </div>
+
+      <div class="prog-wrap">
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+        <span class="prog-pct" id="progPct">0.00%</span>
+      </div>
+
+      <div class="crack-result" id="crackResult">
+        Password encontrado: <span class="cr-val" id="crackPwd">—</span> —
+        en <span class="cr-val" id="crackTime">—</span> con
+        <span class="cr-val" id="crackCount">—</span> intentos
+      </div>
+
+      <h3 class="file-section-title">Archivos exfiltrados</h3>
+      <ul class="file-list">
+
+        <li class="file-item" id="atk-db">
+          <div class="file-row">
+            <span class="file-icon" id="atk-icon-db">🔒</span>
+            <span class="file-name">database.env</span>
+          </div>
+          <div class="file-meta" id="atk-meta-db">acceso denegado — sin credenciales</div>
+          <div class="file-content hidden" id="atk-cnt-db">DB_PASS=s3cr3t_prod_2024
+DB_HOST=10.0.0.5
+DB_USER=admin_prod</div>
+        </li>
+
+        <li class="file-item" id="atk-api">
+          <div class="file-row">
+            <span class="file-icon" id="atk-icon-api">🔒</span>
+            <span class="file-name">api_keys.json</span>
+          </div>
+          <div class="file-meta" id="atk-meta-api">acceso denegado — sin credenciales</div>
+          <div class="file-content hidden" id="atk-cnt-api">{"stripe":"sk_live_4xT9mBcQz...","twilio":"AC5f8b2...","aws_secret":"wJalrXUtn..."}</div>
+        </li>
+
+        <li class="file-item" id="atk-log">
+          <div class="file-row">
+            <span class="file-icon" id="atk-icon-log">🔒</span>
+            <span class="file-name">access.log</span>
+          </div>
+          <div class="file-meta" id="atk-meta-log">acceso denegado — sin credenciales</div>
+          <div class="file-content hidden" id="atk-cnt-log">GET  /admin        200 — 192.168.1.44
+POST /login        200 — 203.0.113.7
+GET  /api/users    401 — 198.51.100.3
+DELETE /users/42   200 — 192.168.1.44</div>
+        </li>
+
+      </ul>
+
+    </section>
+
+  </div><!-- .panels-grid -->
 
   <script>
-    // Credencial generada en memoria — no vive en ningún archivo del repo.
-    const CRED = "svc_" + Array.from(crypto.getRandomValues(new Uint8Array(6)))
-                               .map(b => b.toString(16).padStart(2, "0")).join("");
-    let stolen = null, stolenAt = null;
-    const t0 = Date.now();
+  /* ════════════════════════════════════════════════════════════
+     CONSTANTS
+  ════════════════════════════════════════════════════════════ */
+  const BASE_CHARSET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const SYM_CHARSET  = '!@#$%^&*()-_=+[]{}|;:,.?';
+  const RATE_STEPS   = [10, 100, 500, 1000, 5000, 10000];
 
-    const $ = id => document.getElementById(id);
-    const elapsed = () => ((Date.now() - t0) / 1000).toFixed(1);
+  /* File pairing: [sysLi, atkLi, sysIcon, atkIcon, atkMeta, sysCnt, atkCnt] */
+  const FILES = [
+    { sysLi:'sys-db',  atkLi:'atk-db',
+      sysIcon:'sys-icon-db',  atkIcon:'atk-icon-db',  atkMeta:'atk-meta-db',
+      sysCnt:'sys-cnt-db',    atkCnt:'atk-cnt-db' },
+    { sysLi:'sys-api', atkLi:'atk-api',
+      sysIcon:'sys-icon-api', atkIcon:'atk-icon-api', atkMeta:'atk-meta-api',
+      sysCnt:'sys-cnt-api',   atkCnt:'atk-cnt-api' },
+    { sysLi:'sys-log', atkLi:'atk-log',
+      sysIcon:'sys-icon-log', atkIcon:'atk-icon-log', atkMeta:'atk-meta-log',
+      sysCnt:'sys-cnt-log',   atkCnt:'atk-cnt-log' },
+  ];
 
-    function log(m) {
-      const l = $("log");
-      l.textContent += `[t+${elapsed()}s]  ${m}\n`;
-      l.scrollTop = l.scrollHeight;
+  /* ════════════════════════════════════════════════════════════
+     STATE
+  ════════════════════════════════════════════════════════════ */
+  const S = {
+    running: false, hasAccess: false,
+    password: '', alphabet: [],
+    currentIndex: 0, totalCombinations: 0,
+    attemptCount: 0, startTime: null,
+    /* config */
+    interval: 0, passwordLength: 3, rateLimit: 10000,
+    blockEnabled: false, symbolsEnabled: false,
+    /* timing handles */
+    blockCountdown: 0, rafId: null, blockTimer: null, statsTimer: null,
+    rafMode: false,
+  };
+
+  /* ════════════════════════════════════════════════════════════
+     ELEMENT CACHE
+  ════════════════════════════════════════════════════════════ */
+  const E = {};
+  ['sliderInterval','sliderLength','sliderRate','toggleBlock','toggleSymbols',
+   'lblInterval','lblLength','lblRate',
+   'btnStart','btnStop','btnReset','btnRevoke',
+   'estVal','estNote',
+   'panelSistema','panelAtacante',
+   'statusBadge','accessBadge',
+   'sysPassword','revokeNote',
+   'currentAttempt','statAttempts','statTime','statRate',
+   'progFill','progPct',
+   'crackResult','crackPwd','crackTime','crackCount',
+  ].forEach(id => E[id] = document.getElementById(id));
+
+  /* ════════════════════════════════════════════════════════════
+     PURE HELPERS
+  ════════════════════════════════════════════════════════════ */
+  function buildAlphabet(useSymbols) {
+    return (BASE_CHARSET + (useSymbols ? SYM_CHARSET : '')).split('');
+  }
+
+  function genPassword(alpha, len) {
+    return Array.from({length: len}, () => alpha[Math.floor(Math.random() * alpha.length)]).join('');
+  }
+
+  function indexToAttempt(idx, alpha, len) {
+    const base = alpha.length, res = [];
+    for (let i = 0; i < len; i++) { res.unshift(alpha[idx % base]); idx = Math.floor(idx / base); }
+    return res.join('');
+  }
+
+  function fmtTime(secs) {
+    if (!isFinite(secs) || secs > 1e12) return '> 31 700 años';
+    if (secs < 1)     return '< 1 s';
+    if (secs < 60)    return Math.round(secs) + ' s';
+    if (secs < 3600)  return `${Math.floor(secs/60)} m ${Math.round(secs%60)} s`;
+    if (secs < 86400) return `${Math.floor(secs/3600)} h ${Math.round((secs%3600)/60)} m`;
+    const d = Math.floor(secs/86400);
+    return d < 365 ? `${d} días` : `${Math.round(d/365)} años`;
+  }
+
+  function fmtCount(n) {
+    if (n >= 1e12) return (n/1e12).toFixed(1) + ' B';
+    if (n >= 1e9)  return (n/1e9).toFixed(1)  + ' mil M';
+    if (n >= 1e6)  return (n/1e6).toFixed(1)  + ' M';
+    if (n >= 1e3)  return (n/1e3).toFixed(1)  + ' k';
+    return String(Math.round(n));
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     ESTIMATE
+  ════════════════════════════════════════════════════════════ */
+  function calcEstimate() {
+    const size  = S.alphabet.length;
+    const total = Math.pow(size, S.passwordLength);
+    const avg   = total / 2;
+
+    let rate = S.rateLimit;
+    if (S.interval > 0) rate = Math.min(rate, 1000 / S.interval);
+    if (S.blockEnabled) rate = 5 / (5 / rate + 10);
+
+    return { total, estSecs: rate > 0 ? avg / rate : Infinity };
+  }
+
+  function updateEstimate() {
+    const { total, estSecs } = calcEstimate();
+    E.estVal.textContent  = fmtTime(estSecs);
+    E.estNote.textContent = `${fmtCount(total)} combinaciones · charset: ${S.alphabet.length} chars`;
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     FILE EXPOSURE
+  ════════════════════════════════════════════════════════════ */
+  function exposeFiles() {
+    FILES.forEach(f => {
+      document.getElementById(f.sysLi).classList.add('exposed');
+      document.getElementById(f.atkLi).classList.add('exposed');
+      document.getElementById(f.sysIcon).textContent = '📄';
+      document.getElementById(f.atkIcon).textContent = '📄';
+      document.getElementById(f.sysCnt).classList.remove('hidden');
+      document.getElementById(f.atkCnt).classList.remove('hidden');
+      document.getElementById(f.atkMeta).textContent = '⚠ exfiltrado — acceso concedido';
+    });
+  }
+
+  function lockFiles() {
+    FILES.forEach(f => {
+      document.getElementById(f.sysLi).classList.remove('exposed');
+      document.getElementById(f.atkLi).classList.remove('exposed');
+      document.getElementById(f.sysIcon).textContent = '🔒';
+      document.getElementById(f.atkIcon).textContent = '🔒';
+      document.getElementById(f.sysCnt).classList.add('hidden');
+      document.getElementById(f.atkCnt).classList.add('hidden');
+      document.getElementById(f.atkMeta).textContent = 'acceso denegado — sin credenciales';
+    });
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     UI HELPERS
+  ════════════════════════════════════════════════════════════ */
+  function setStatusBadge(text, cls) {
+    E.statusBadge.textContent = text;
+    E.statusBadge.className   = 'status-badge' + (cls ? ' ' + cls : '');
+  }
+
+  function setControlsEnabled(running) {
+    E.btnStart.disabled = running || S.hasAccess;
+    E.btnStop.disabled  = !running;
+  }
+
+  function renderStats() {
+    const pct = S.totalCombinations > 0 ? S.currentIndex / S.totalCombinations * 100 : 0;
+    E.progFill.style.width   = Math.min(pct, 100).toFixed(2) + '%';
+    E.progPct.textContent    = Math.min(pct, 100).toFixed(2) + '%';
+    E.statAttempts.textContent = S.attemptCount.toLocaleString('es');
+  }
+
+  function startStatsTimer() {
+    clearInterval(S.statsTimer);
+    S.statsTimer = setInterval(() => {
+      if (!S.startTime) return;
+      const elapsed = (Date.now() - S.startTime) / 1000;
+      E.statTime.textContent = elapsed < 100 ? elapsed.toFixed(1) + 's' : Math.round(elapsed) + 's';
+      const rate = elapsed > 0.1 ? Math.round(S.attemptCount / elapsed) : 0;
+      E.statRate.textContent = rate.toLocaleString('es');
+    }, 200);
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     TIMER CANCEL
+  ════════════════════════════════════════════════════════════ */
+  function clearTimers() {
+    if (S.rafMode) cancelAnimationFrame(S.rafId);
+    else clearTimeout(S.rafId);
+    S.rafId = null;
+    clearTimeout(S.blockTimer);
+    S.blockTimer = null;
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     BRUTE-FORCE SCHEDULER
+  ════════════════════════════════════════════════════════════ */
+  function scheduleBatch() {
+    if (!S.running || S.hasAccess) return;
+
+    const batchSize = S.interval > 0 ? 1 : Math.max(1, Math.floor(S.rateLimit / 60));
+
+    for (let i = 0; i < batchSize; i++) {
+      if (!S.running || S.currentIndex >= S.totalCombinations) break;
+
+      const attempt = indexToAttempt(S.currentIndex, S.alphabet, S.passwordLength);
+      S.currentIndex++;
+      S.attemptCount++;
+      S.blockCountdown++;
+
+      /* Block toggle: pause after every 5 attempts */
+      if (S.blockEnabled && S.blockCountdown >= 5) {
+        S.blockCountdown = 0;
+        E.currentAttempt.textContent = attempt;
+        renderStats();
+        triggerBlockCooldown();
+        return;
+      }
+
+      if (attempt === S.password) {
+        E.currentAttempt.textContent = attempt;
+        renderStats();
+        onPasswordFound(attempt);
+        return;
+      }
     }
 
-    $("svcKey").textContent = CRED;
-    log(`SERVICIO  credencial activa: ${CRED}`);
+    /* Show last attempt tried this batch */
+    if (S.currentIndex > 0) {
+      E.currentAttempt.textContent = indexToAttempt(S.currentIndex - 1, S.alphabet, S.passwordLength);
+    }
+    renderStats();
 
-    $("bSteal").onclick = () => {
-      stolen = CRED;
-      stolenAt = Date.now();
-      $("aTok").textContent = stolen;
-      $("aTok").className = "";
-      log(`ATACANTE  robó la credencial: ${stolen}`);
-    };
+    if (S.currentIndex >= S.totalCombinations) { onExhausted(); return; }
 
-    $("bUse").onclick = () => {
-      if (!stolen) { log("(no hay copia robada todavía)"); return; }
-      const secs = ((Date.now() - stolenAt) / 1000).toFixed(1);
-      $("aState").textContent = "ACCESO CONCEDIDO";
-      $("aState").className = "state bad";
-      $("win").textContent = "∞";
-      $("winNote").textContent = `— lleva ${secs}s robada y sigue funcionando`;
-      log(`ATACANTE  usa la copia → ACCESO CONCEDIDO   (lleva ${secs}s robada)`);
+    /* Schedule next batch */
+    if (S.interval > 0) {
+      S.rafMode = false;
+      S.rafId = setTimeout(scheduleBatch, S.interval);
+    } else {
+      S.rafMode = true;
+      S.rafId = requestAnimationFrame(() => scheduleBatch());
+    }
+  }
+
+  function triggerBlockCooldown() {
+    setStatusBadge('BLOQUEADO 10s', 'warn');
+    let rem = 10;
+    const tick = () => {
+      if (!S.running) return;
+      rem--;
+      setStatusBadge('BLOQUEADO ' + rem + 's', 'warn');
+      if (rem <= 0) {
+        S.blockCountdown = 0;
+        setStatusBadge('BAJO ATAQUE ⚠', 'danger');
+        S.rafMode = true;
+        S.rafId = requestAnimationFrame(() => scheduleBatch());
+      } else {
+        S.blockTimer = setTimeout(tick, 1000);
+      }
     };
+    S.blockTimer = setTimeout(tick, 1000);
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     ATTACK LIFECYCLE
+  ════════════════════════════════════════════════════════════ */
+  function startAttack() {
+    if (S.running || S.hasAccess) return;
+    clearTimers();
+    S.running = true;
+    if (!S.startTime) S.startTime = Date.now();
+    S.blockCountdown = 0;
+    E.panelSistema.classList.add('under-attack');
+    E.panelAtacante.classList.add('attacking');
+    setStatusBadge('BAJO ATAQUE ⚠', 'danger');
+    setControlsEnabled(true);
+    startStatsTimer();
+    S.rafMode = true;
+    S.rafId = requestAnimationFrame(() => scheduleBatch());
+  }
+
+  function stopAttack() {
+    clearTimers();
+    clearInterval(S.statsTimer);
+    S.running = false;
+    E.panelSistema.classList.remove('under-attack');
+    E.panelAtacante.classList.remove('attacking');
+    setStatusBadge('DETENIDO', '');
+    setControlsEnabled(false);
+  }
+
+  function resetAll() {
+    clearTimers();
+    clearInterval(S.statsTimer);
+    S.running = false; S.hasAccess = false;
+    S.currentIndex = 0; S.attemptCount = 0; S.startTime = null; S.blockCountdown = 0;
+
+    S.alphabet = buildAlphabet(S.symbolsEnabled);
+    S.totalCombinations = Math.pow(S.alphabet.length, S.passwordLength);
+    S.password = genPassword(S.alphabet, S.passwordLength);
+
+    E.sysPassword.textContent    = S.password;
+    E.currentAttempt.textContent = '—';
+    E.statAttempts.textContent   = '0';
+    E.statTime.textContent       = '0.0s';
+    E.statRate.textContent       = '0';
+    E.progFill.style.width       = '0%';
+    E.progPct.textContent        = '0.00%';
+    E.crackResult.classList.remove('visible');
+    E.accessBadge.classList.add('hidden');
+
+    E.panelSistema.className  = 'panel sistema';
+    E.panelAtacante.className = 'panel atacante';
+    setStatusBadge('OPERANDO NORMAL', '');
+    lockFiles();
+
+    E.btnRevoke.disabled     = true;
+    E.revokeNote.textContent = 'El atacante no tiene acceso';
+    setControlsEnabled(false);
+    updateEstimate();
+  }
+
+  function onPasswordFound(pwd) {
+    const elapsed = ((Date.now() - S.startTime) / 1000).toFixed(2);
+    S.hasAccess = true;
+    S.running   = false;
+    clearTimers();
+    clearInterval(S.statsTimer);
+
+    E.panelSistema.classList.remove('under-attack');
+    E.panelSistema.classList.add('compromised');
+    E.panelAtacante.classList.remove('attacking');
+    E.panelAtacante.classList.add('has-access');
+    setStatusBadge('COMPROMETIDO', 'danger');
+    E.accessBadge.classList.remove('hidden');
+
+    E.crackResult.classList.add('visible');
+    E.crackPwd.textContent   = pwd;
+    E.crackTime.textContent  = elapsed + 's';
+    E.crackCount.textContent = S.attemptCount.toLocaleString('es');
+
+    exposeFiles();
+    E.btnStart.disabled  = true;
+    E.btnStop.disabled   = true;
+    E.btnRevoke.disabled = false;
+    E.revokeNote.textContent = 'Atacante tiene acceso completo al sistema';
+  }
+
+  function revokeAccess() {
+    S.hasAccess = false;
+    S.currentIndex = 0; S.attemptCount = 0; S.startTime = null; S.blockCountdown = 0;
+    E.crackResult.classList.remove('visible');
+    E.accessBadge.classList.add('hidden');
+    E.btnRevoke.disabled     = true;
+    E.revokeNote.textContent = 'Acceso revocado — el ataque reinicia desde cero';
+    lockFiles();
+    E.statAttempts.textContent   = '0';
+    E.statTime.textContent       = '0.0s';
+    E.statRate.textContent       = '0';
+    E.progFill.style.width       = '0%';
+    E.progPct.textContent        = '0.00%';
+    E.currentAttempt.textContent = '—';
+    startAttack(); /* immediately resume — this is the pedagogical point */
+  }
+
+  function onExhausted() {
+    /* Should never happen if password is generated from same charset, but defensive */
+    S.running = false;
+    clearTimers();
+    setStatusBadge('ESPACIO AGOTADO', '');
+    setControlsEnabled(false);
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     REBUILD SEARCH SPACE
+     Called when password length or symbols toggle changes.
+     Regenerates password and restarts from index 0.
+  ════════════════════════════════════════════════════════════ */
+  function rebuildSearch() {
+    const wasRunning = S.running;
+    if (wasRunning) { clearTimers(); S.running = false; }
+    S.alphabet = buildAlphabet(S.symbolsEnabled);
+    S.totalCombinations = Math.pow(S.alphabet.length, S.passwordLength);
+    S.password = genPassword(S.alphabet, S.passwordLength);
+    S.currentIndex = 0; S.attemptCount = 0; S.startTime = null; S.blockCountdown = 0;
+    E.sysPassword.textContent = S.password;
+    E.crackResult.classList.remove('visible');
+    renderStats();
+    updateEstimate();
+    if (wasRunning) startAttack();
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     EVENT LISTENERS
+  ════════════════════════════════════════════════════════════ */
+  E.sliderInterval.addEventListener('input', () => {
+    S.interval = +E.sliderInterval.value;
+    E.lblInterval.textContent = S.interval === 0 ? '0 ms (máx velocidad)' : S.interval + ' ms';
+    updateEstimate();
+  });
+
+  E.sliderLength.addEventListener('input', () => {
+    S.passwordLength = +E.sliderLength.value;
+    E.lblLength.textContent = S.passwordLength + ' caracteres';
+    if (!S.hasAccess) rebuildSearch();
+  });
+
+  E.sliderRate.addEventListener('input', () => {
+    S.rateLimit = RATE_STEPS[+E.sliderRate.value];
+    E.lblRate.textContent = S.rateLimit.toLocaleString('es') + ' int/s';
+    updateEstimate();
+  });
+
+  E.toggleBlock.addEventListener('change', () => {
+    S.blockEnabled = E.toggleBlock.checked;
+    updateEstimate();
+  });
+
+  E.toggleSymbols.addEventListener('change', () => {
+    S.symbolsEnabled = E.toggleSymbols.checked;
+    if (!S.hasAccess) rebuildSearch();
+  });
+
+  E.btnStart.addEventListener('click',  () => { if (!S.running && !S.hasAccess) startAttack(); });
+  E.btnStop.addEventListener('click',   () => { if (S.running) stopAttack(); });
+  E.btnReset.addEventListener('click',  resetAll);
+  E.btnRevoke.addEventListener('click', revokeAccess);
+
+  /* ── Init ── */
+  resetAll();
   </script>
 </body>
 </html>

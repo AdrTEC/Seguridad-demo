@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Abrir demo en Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "file": "${workspaceFolder}/public/index.html"
+    },
+    {
+      "name": "Abrir demo en Edge",
+      "type": "msedge",
+      "request": "launch",
+      "file": "${workspaceFolder}/public/index.html"
+    }
+  ]
+}

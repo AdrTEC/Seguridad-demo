@@ -1,56 +1,87 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Demo INSEGURA · Secreto filtrado</title>
-  <link rel="stylesheet" href="styles.css" />
-  <script src="config.js" defer></script>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Demo INSEGURA · Credencial estática</title>
+  <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
   <main class="card">
     <span class="tag danger">DEMO INSEGURA</span>
-    <h1>Un secreto <span class="hl">filtrado</span> en un repo público</h1>
-    <p class="lead">Esta página vive en Firebase Hosting y su código fuente es público.
-      ¿El problema? Trae una credencial <b>hardcodeada</b>. Aquí está, a la vista:</p>
+    <h1>Credencial <span class="hl">estática</span>: sin TTL, sin revocación</h1>
+    <p class="lead">
+      La API key vive en el servicio <b>indefinidamente</b>. Si se filtra en un commit,
+      un log o un artefacto CI/CD, el atacante puede usarla para siempre.
+    </p>
 
-    <section class="leak">
-      <div class="row"><span class="k">ADMIN_API_KEY</span><code id="key">········ (clic en escanear) ········</code></div>
-      <div class="row"><span class="k">serviceAccountKey.json</span><code>commiteado en la raíz del repo</code></div>
-      <button id="scan">▶ Escanear el código (como un bot)</button>
-      <pre id="out" class="out" hidden></pre>
-    </section>
+    <div class="grid two">
+      <div class="panel">
+        <h3>SERVICIO</h3>
+        <div class="big">credencial activa: <code id="svcKey">—</code></div>
+        <div class="muted">estática · nunca expira · no se puede revocar</div>
+      </div>
+      <div class="panel">
+        <h3>ATACANTE</h3>
+        <div class="big">copia robada: <span id="aTok" class="dim">— ninguna —</span></div>
+        <div class="big">último intento: <span class="state" id="aState">—</span></div>
+      </div>
+    </div>
 
-    <section class="explain">
-      <h2>¿Por qué es tan grave?</h2>
-      <ul>
-        <li>Una llave filtrada <b>ya es válida</b>: el atacante no rompe nada, solo la usa.</li>
-        <li>Borrarla del último commit <b>no basta</b>: queda viva en el historial.</li>
-        <li>Los bots escanean repos en vivo; los patrones son fijos y triviales de detectar.</li>
-      </ul>
-      <p class="fix">La respuesta no es solo detectar, sino <b>responder</b>: rotar la
-        credencial más rápido que el atacante. → mira la rama <code>segura</code>.</p>
-    </section>
+    <div class="controls">
+      <button class="warn" id="bSteal">Robar credencial</button>
+      <button class="bad"  id="bUse">Atacante: usar copia robada</button>
+    </div>
 
-    <footer>CE-1115 · Seguridad de la Información — secretos <b>FICTICIOS</b>, fin educativo.</footer>
+    <div class="window">
+      Ventana de daño: <b id="win">—</b>
+      <span class="muted" id="winNote"></span>
+    </div>
+
+    <div class="log" id="log"></div>
+
+    <footer>
+      La copia robada <b>nunca caduca</b>: ventana de daño = ∞.
+      La respuesta está en la rama <code>segura</code>. — CE-1115 · Seguridad de la Información.
+    </footer>
   </main>
 
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const key = (window.LEAKED && window.LEAKED.ADMIN_API_KEY) || "(no encontrada)";
-      const out = document.getElementById("out");
-      document.getElementById("scan").addEventListener("click", () => {
-        document.getElementById("key").textContent = key;
-        out.hidden = false;
-        out.textContent =
-          "escaneando public/config.js ...\n" +
-          "  [HALLAZGO] Admin/Service key  -> " + key + "\n" +
-          "escaneando serviceAccountKey.json ...\n" +
-          "  [HALLAZGO] BEGIN PRIVATE KEY  -> service account commiteado\n" +
-          "  [HALLAZGO] client_email       -> demo-leak@...iam.gserviceaccount.com\n" +
-          "\n3 secretos expuestos en 2 archivos. Tiempo: < 1 s.";
-      });
-    });
+    // Credencial generada en memoria — no vive en ningún archivo del repo.
+    const CRED = "svc_" + Array.from(crypto.getRandomValues(new Uint8Array(6)))
+                               .map(b => b.toString(16).padStart(2, "0")).join("");
+    let stolen = null, stolenAt = null;
+    const t0 = Date.now();
+
+    const $ = id => document.getElementById(id);
+    const elapsed = () => ((Date.now() - t0) / 1000).toFixed(1);
+
+    function log(m) {
+      const l = $("log");
+      l.textContent += `[t+${elapsed()}s]  ${m}\n`;
+      l.scrollTop = l.scrollHeight;
+    }
+
+    $("svcKey").textContent = CRED;
+    log(`SERVICIO  credencial activa: ${CRED}`);
+
+    $("bSteal").onclick = () => {
+      stolen = CRED;
+      stolenAt = Date.now();
+      $("aTok").textContent = stolen;
+      $("aTok").className = "";
+      log(`ATACANTE  robó la credencial: ${stolen}`);
+    };
+
+    $("bUse").onclick = () => {
+      if (!stolen) { log("(no hay copia robada todavía)"); return; }
+      const secs = ((Date.now() - stolenAt) / 1000).toFixed(1);
+      $("aState").textContent = "ACCESO CONCEDIDO";
+      $("aState").className = "state bad";
+      $("win").textContent = "∞";
+      $("winNote").textContent = `— lleva ${secs}s robada y sigue funcionando`;
+      log(`ATACANTE  usa la copia → ACCESO CONCEDIDO   (lleva ${secs}s robada)`);
+    };
   </script>
 </body>
 </html>

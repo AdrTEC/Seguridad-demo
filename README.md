@@ -1,29 +1,23 @@
-# Rama `insegura` — la fuga
+# Rama `insegura` — el problema
 
-Web app de demostración **desplegada en Firebase Hosting** cuyo repositorio público
-contiene un secreto **hardcodeado** (ficticio). Es el "antes": el problema.
+Demo 100% local (sin servidor, sin dependencias). Muestra una credencial **estática**:
+sin TTL, sin revocación. Si se roba, sirve **para siempre**.
 
-## Qué hay
-- `public/` — la web app (HTML/CSS/JS estático).
-- `public/config.js` — ⚠ el secreto **hardcodeado** (FICTICIO) que viaja al repo.
-- `serviceAccountKey.json` — ⚠ un *service account* **FICTICIO** commiteado en la raíz.
-- `scan.mjs` — un "escáner" mínimo que encuentra los secretos con un regex.
-- `firebase.json` / `.firebaserc` — configuración de Firebase Hosting.
+## Cómo correrla
 
-## Verlo localmente
-```bash
-node scan.mjs          # como un bot: encuentra los secretos en segundos
-```
-Abre `public/index.html` en el navegador para ver la página.
+Abre `public/index.html` en el navegador. Nada más.
 
-## Desplegar (requiere tu cuenta)
-```bash
-npm install -g firebase-tools
-firebase login
-firebase deploy        # publica public/ en Firebase Hosting
-```
+1. Haz clic en **"Robar credencial"**.
+2. Haz clic en **"Atacante: usar copia robada"** — siempre `ACCESO CONCEDIDO`.
+3. La ventana de daño es **∞**: la copia robada no caduca nunca.
 
-## Ética / alcance
-Todos los secretos son **FICTICIOS**. La `apiKey` web de Firebase **no** se usa aquí
-(es pública por diseño y no concede acceso); el proyecto solo se referencia para
-*hosting*. La respuesta a esta fuga está en la rama **`segura`** (rotación con vault).
+## Qué demuestra
+
+- Una credencial estática filtrada (en un commit, un log, un artefacto CI/CD)
+  sigue siendo válida indefinidamente.
+- No hace falta romper nada: la llave ya es válida, solo hay que usarla.
+
+La respuesta está en la rama **`segura`** (rotación con TTL y revocación).
+
+---
+CE-1115 · Seguridad de la Información — credencial **generada en memoria**, fin educativo.
